@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一 - ICHI SNS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@900&display=swap');
+        body { 
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000 100%); 
+            color: #fff; font-family: 'Noto Serif JP', serif; overflow: hidden; height: 100vh;
+        }
+        .kanji-card { animation: fadeIn 1.2s ease-out forwards; text-shadow: 0 0 50px rgba(255,255,255,0.3); }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.8) translateY(20px); filter: blur(20px); } to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); } }
+        .bg-glow { position: absolute; width: 100%; height: 100%; background: url('https://www.transparenttextures.com/patterns/stardust.png'); opacity: 0.3; pointer-events: none; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center">
+    <div class="bg-glow"></div>
+
+    <div id="display" class="relative z-10 text-[16rem] md:text-[22rem] leading-none select-none kanji-card">一</div>
+    <div id="author" class="text-white/40 text-sm tracking-widest mt-[-20px] mb-10 z-10">... loading</div>
+
+    <div id="history" class="fixed top-10 left-0 w-full flex justify-center gap-4 text-white/20 text-xs tracking-tighter uppercase pointer-events-none">
+    </div>
+
+    <div class="fixed bottom-10 w-full max-w-sm px-8 flex flex-col gap-3 z-20">
+        <div class="flex gap-2">
+            <input type="text" id="nameInput" maxlength="6" placeholder="なまえ" 
+                   class="w-1/3 bg-white/5 border border-white/10 rounded-full text-sm py-2 px-4 outline-none focus:border-white/40 transition-all text-white">
+            <input type="text" id="input" maxlength="1" placeholder="一文字" 
+                   class="w-2/3 bg-white/5 border border-white/10 rounded-full text-sm py-2 px-4 outline-none focus:border-white/40 transition-all text-white text-center">
+        </div>
+        <button id="send" class="w-full bg-white text-black text-[10px] font-bold tracking-[0.5em] py-4 rounded-full hover:bg-white/80 transition-all active:scale-95 uppercase">
+            KIZAMU
+        </button>
+    </div>
+
+    <script>
+        const SB_URL = 'https://qyepcmfqikbogoabfmlm.supabase.co';
+        const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5ZXBjbWZxaWtib2dvYWJmbWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2NzAzOTksImV4cCI6MjA4MjI0NjM5OX0.tWUdpuQWgrElX4DzPbtbHBvkHMYaLaSjc9DAz75nSfQ'; 
+
+        const display = document.getElementById('display');
+        const author = document.getElementById('author');
+        const historyDiv = document.getElementById('history');
+        const input = document.getElementById('input');
+        const nameInput = document.getElementById('nameInput');
+        const sendBtn = document.getElementById('send');
+
+        async function update() {
+            try {
+                // 最新3件を取得
+                const res = await fetch(`${SB_URL}/rest/v1/posts?select=content,name&order=created_at.desc&limit=3`, {
+                    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+                });
+                const data = await res.json();
+                
+                if (data && data.length > 0) {
+                    if (display.innerText !== data[0].content) {
+                        display.innerText = data[0].content;
+                        author.innerText = `KIZAMED BY : ${data[0].name || '匿名'}`;
+                        display.style.animation = 'none';
+                        display.offsetHeight; 
+                        display.style.animation = 'fadeIn 1.2s ease-out forwards';
+                    }
+                    
+                    // 履歴の表示
+                    historyDiv.innerHTML = data.map(i => `<span>${i.name || '??'}:${i.content}</span>`).join(' / ');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        sendBtn.onclick = async () => {
+            const val = input.value.trim();
+            const nick = nameInput.value.trim() || '匿名';
+            if (val.length === 1) {
+                sendBtn.innerText = "...";
+                sendBtn.disabled = true;
+                try {
+                    await fetch(`${SB_URL}/rest/v1/posts`, {
+                        method: 'POST',
+                        headers: { 
+                            'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`,
+                            'Content-Type': 'application/json', 'Prefer': 'return=minimal'
+                        },
+                        body: JSON.stringify({ content: val, name: nick })
+                    });
+                    input.value = '';
+                    update();
+                } catch (e) { alert("ERROR"); }
+                sendBtn.innerText = "KIZAMU";
+                sendBtn.disabled = false;
+            }
+        };
+
+        setInterval(update, 3000);
+        update();
+    </script>
+</body>
+</html>
